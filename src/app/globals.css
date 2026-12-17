@@ -1,0 +1,191 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink-950: #06070b;
+  --color-ink-900: #0b0d14;
+  --color-ink-850: #10121c;
+  --color-ink-800: #151824;
+  --color-ink-700: #1d2130;
+  --color-ink-600: #282d40;
+  --color-fox-300: #7dffc4;
+  --color-fox-400: #33f09c;
+  --color-fox-500: #00e07a;
+  --color-fox-600: #00b862;
+  --color-amber-glow: #ffb84d;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  background:
+    radial-gradient(1200px 600px at 80% -10%, rgba(0, 224, 122, 0.12), transparent 60%),
+    radial-gradient(900px 500px at -10% 20%, rgba(56, 130, 255, 0.1), transparent 55%),
+    #06070b;
+  color: #f2f5f9;
+  min-height: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+::selection {
+  background: rgba(0, 224, 122, 0.35);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+.glass {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(18px);
+}
+
+.fox-gradient {
+  background: linear-gradient(135deg, #00e07a 0%, #22d3c5 55%, #4f9dff 100%);
+}
+
+.fox-text {
+  background: linear-gradient(120deg, #9dffd0 0%, #00e07a 45%, #5bd6ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.premium-banner {
+  background:
+    radial-gradient(120px 90px at 12% 50%, rgba(255, 216, 130, 0.55), transparent 70%),
+    linear-gradient(100deg, #3a2a12 0%, #6b4a1c 45%, #b07a2f 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.invite-banner {
+  background:
+    radial-gradient(140px 120px at 90% 50%, rgba(0, 224, 122, 0.45), transparent 65%),
+    linear-gradient(110deg, #101d3b 0%, #12324a 55%, #0d3b33 100%);
+}
+
+.card-shine {
+  position: relative;
+  overflow: hidden;
+}
+.card-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, transparent 30%, rgba(255, 255, 255, 0.12) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.7s ease;
+  pointer-events: none;
+}
+.card-shine:hover::after {
+  transform: translateX(120%);
+}
+
+input,
+textarea,
+select {
+  color-scheme: dark;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-fade-up {
+  animation: fade-up 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.animate-pop {
+  animation: pop 0.25s ease-out both;
+}
+
+@keyframes pulse-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(0, 224, 122, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(0, 224, 122, 0);
+  }
+}
+.animate-pulse-glow {
+  animation: pulse-glow 2.4s infinite;
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: #151824;
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.06), transparent);
+  animation: shimmer 1.4s infinite;
+}
+
+video::-webkit-media-controls {
+  display: none !important;
+}
+video::-webkit-media-controls-enclosure {
+  display: none !important;
+}
+
+input[type="range"].fox-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  outline: none;
+}
+input[type="range"].fox-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #00e07a;
+  border: 2px solid #06281a;
+  cursor: pointer;
+}
