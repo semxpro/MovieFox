@@ -77,11 +77,17 @@ export default function ArchiveTools({
     const message = body.match(/<Message>([^<]+)<\/Message>/)?.[1] ?? "";
     const details = [code, message].filter(Boolean).join(": ");
 
-    if (status === 401 || status === 403 || /InvalidAccessKeyId|SignatureDoesNotMatch|AccessDenied/i.test(code)) {
-      return "Internet Archive rejected your S3 keys. Open the Storage tab, paste current keys from archive.org/account/s3.php, and try again.";
+    if (/InvalidAccessKeyId|SignatureDoesNotMatch|InvalidAccessKey/i.test(code)) {
+      return `Internet Archive rejected your S3 keys (${details}). Open the Storage tab and run “Test keys”, then paste current keys from archive.org/account/s3.php.`;
+    }
+    if (status === 401) {
+      return `Internet Archive did not accept the login${details ? ` (${details})` : ""}. Open the Storage tab and run “Test keys” with current keys from archive.org/account/s3.php.`;
+    }
+    if (status === 403) {
+      return `Internet Archive refused this upload${details ? ` (${details})` : ""}. The keys are valid but this account cannot write to “${id}”. Use a new, unique identifier (3–100 lowercase letters, numbers, dots, dashes or underscores), for example moviefox-${Date.now()}.`;
     }
     if (status === 400) {
-      return `Internet Archive refused the request (status 400${details ? ` — ${details}` : ""}). Most likely the identifier “${id}” is invalid or already used by another archive.org account. Use a new, unique identifier (lowercase letters, numbers, dashes) and try again.`;
+      return `Internet Archive refused the request (status 400${details ? ` — ${details}` : ""}). The identifier “${id}” is invalid or already used by another archive.org account. Use a new, unique identifier (at least 3 characters) and try again.`;
     }
     return `Internet Archive refused the upload (status ${status}${details ? ` — ${details}` : ""}).`;
   }
@@ -91,8 +97,8 @@ export default function ArchiveTools({
     setUpMessage("");
     const id = cleanIdentifier(upIdentifier);
     if (!id) return setUpError("Enter an item identifier (lowercase letters, numbers, dots, dashes, underscores).");
-    if (!/^[a-z0-9][a-z0-9._-]{1,99}$/.test(id))
-      return setUpError("Identifier must start with a letter or number and use only lowercase letters, numbers, dots, dashes and underscores.");
+    if (!/^[a-z0-9][a-z0-9._-]{2,99}$/.test(id))
+      return setUpError("Identifier must be 3–100 characters, start with a letter or number, and use only lowercase letters, numbers, dots, dashes and underscores.");
     if (!upFile) return setUpError("Choose a video file to upload.");
     setUpProgress(0);
     fetch("/api/admin/storage/credentials")
@@ -214,7 +220,7 @@ export default function ArchiveTools({
         <div className="rounded-2xl border border-white/[0.07] bg-black/20 p-4">
           <p className="text-sm font-bold text-white/85">Upload a new file to Internet Archive</p>
           <p className="mt-1 text-xs leading-relaxed text-white/45">
-            Creates a new item in your archive.org account and adds it as a source. The identifier must be unique on archive.org and use lowercase letters, numbers, dots, dashes and underscores. Keep files under 1 GB for the most reliable browser upload.
+            Creates a new item in your archive.org account and adds it as a source. The identifier must be unique on archive.org, 3–100 characters, and use lowercase letters, numbers, dots, dashes and underscores. Keep files under 1 GB for the most reliable browser upload.
           </p>
           <div className="mt-3 space-y-2.5">
             <input
