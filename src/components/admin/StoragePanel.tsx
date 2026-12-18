@@ -28,6 +28,22 @@ export default function StoragePanel() {
   const [providers, setProviders] = useState<Provider[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [testing, setTesting] = useState(false);
+  const [testMsg, setTestMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  async function testKeys() {
+    setTesting(true);
+    setTestMsg(null);
+    try {
+      const res = await fetch("/api/admin/storage/verify", { cache: "no-store" });
+      const json = await res.json();
+      if (json.ok) setTestMsg({ ok: true, text: json.message || "Keys are valid." });
+      else setTestMsg({ ok: false, text: json.error || "Keys check failed." });
+    } catch {
+      setTestMsg({ ok: false, text: "Network error while checking keys." });
+    }
+    setTesting(false);
+  }
 
   const load = useCallback(async () => {
     try {
@@ -157,6 +173,20 @@ export default function StoragePanel() {
           Create S3 keys at archive.org → Account → Settings → “S3-like API keys”. Uploaded items are created in the
           collection above. Only upload content you own or that is public domain.
         </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={testKeys}
+            disabled={testing}
+            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-white/10 bg-white/5 px-4 text-xs font-bold text-white/80 transition hover:bg-white/10 disabled:opacity-60"
+          >
+            {testing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+            {testing ? "Testing…" : "Test keys"}
+          </button>
+          {testMsg && (
+            <p className={`text-xs font-semibold ${testMsg.ok ? "text-fox-300" : "text-rose-400"}`}>{testMsg.text}</p>
+          )}
+        </div>
       </section>
 
       <section className="glass space-y-3 rounded-3xl p-5">
