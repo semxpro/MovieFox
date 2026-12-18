@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-guard";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { cleanSources, cleanSubtitles } from "@/lib/admin-payload";
+import { saveTitleCast } from "@/lib/tmdb";
 
 type EpisodeInput = {
   episode_number?: number;
@@ -46,6 +47,8 @@ function seriesPayload(s: Record<string, unknown>) {
     featured: Boolean(s.featured),
     trending: Boolean(s.trending),
     published: s.published !== false,
+    ...(s.tmdb_id ? { tmdb_id: Number(s.tmdb_id) } : {}),
+    director: s.director ? String(s.director).trim() : null,
   };
 }
 
@@ -144,6 +147,11 @@ export async function POST(request: Request) {
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
     await replaceTree(admin, created.id, Array.isArray(body.seasons) ? body.seasons : []);
+    try {
+      await saveTitleCast(admin, "series", created.id, Array.isArray(body.cast) ? body.cast : [], raw.director as string | undefined);
+    } catch (castErr) {
+      console.error("cast save error", castErr);
+    }
     return NextResponse.json({ series: created });
   } catch (e) {
     console.error("admin series POST", e);
@@ -168,6 +176,11 @@ export async function PUT(request: Request) {
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
     await replaceTree(admin, String(id), Array.isArray(body.seasons) ? body.seasons : []);
+    try {
+      await saveTitleCast(admin, "series", String(id), Array.isArray(body.cast) ? body.cast : [], raw.director as string | undefined);
+    } catch (castErr) {
+      console.error("cast save error", castErr);
+    }
     return NextResponse.json({ series: updated });
   } catch (e) {
     console.error("admin series PUT", e);

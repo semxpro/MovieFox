@@ -1,6 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getMovieBySlug, getMovieSources, getMovieSubtitles, getSuggestions } from "@/lib/data";
+import {
+  getMovieBySlug,
+  getMovieSources,
+  getMovieSubtitles,
+  getPersonalizedSuggestions,
+  getTitleCast,
+  tokenizeSources,
+  tokenizeSubtitles,
+} from "@/lib/data";
 import { createServerSupabase, getSessionUser } from "@/lib/supabase/server";
 import { getSiteConfig } from "@/lib/site-config";
 import WatchExperience from "@/components/WatchExperience";
@@ -11,13 +19,25 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const movie = await getMovieBySlug(slug);
   if (!movie) return { title: "Movie not found" };
+  const title = movie.title;
+  const description = movie.description ?? `Watch ${movie.title} on MovieFox.`;
+  const image = movie.backdrop_url || movie.poster_url || undefined;
   return {
-    title: movie.title,
-    description: movie.description ?? `Watch ${movie.title} on MovieFox.`,
+    title,
+    description,
+    alternates: { canonical: `/watch/${movie.slug}` },
     openGraph: {
-      title: `${movie.title} · MovieFox`,
-      description: movie.description ?? undefined,
-      images: movie.poster_url ? [movie.poster_url] : undefined,
+      title: `${title}${movie.year ? ` (${movie.year})` : ""}${movie.rating ? ` · ★ ${Number(movie.rating).toFixed(1)}` : ""} · MovieFox`,
+      description,
+      url: `/watch/${movie.slug}`,
+      type: "video.movie",
+      images: image ? [{ url: image, width: 1280, height: 720, alt: title }] : undefined,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${title} · MovieFox`,
+      description,
+      images: image ? [image] : undefined,
     },
   };
 }
@@ -27,13 +47,18 @@ export default async function MoviePage({ params }: { params: Promise<{ slug: st
   const movie = await getMovieBySlug(slug);
   if (!movie) notFound();
 
-  const [sources, subtitles, suggestions, user, site] = await Promise.all([
+  const user = await getSessionUser();
+  const [rawSources, rawSubtitles, suggestions, cast, site] = await Promise.all([
     getMovieSources(movie.id),
     getMovieSubtitles(movie.id),
-    getSuggestions(movie, 8),
-    getSessionUser(),
+    getPersonalizedSuggestions(movie, user?.id ?? null, 8),
+    getTitleCast("movie", movie.id),
     getSiteConfig(),
   ]);
+
+  // All URLs given to the browser are short-lived signed /api/stream links (never Filebase / gateway URLs).
+  const sources = tokenizeSources(rawSources, { userId: user?.id ?? null });
+  const subtitles = tokenizeSubtitles(rawSubtitles, user?.id ?? null);
 
   let initialInList = false;
   let initialProgress = 0;
@@ -43,12 +68,7 @@ export default async function MoviePage({ params }: { params: Promise<{ slug: st
       const supabase = await createServerSupabase();
       const [listRes, histRes] = await Promise.all([
         supabase.from("watchlist").select("movie_id").eq("user_id", user.id).eq("movie_id", movie.id).maybeSingle(),
-        supabase
-          .from("watch_history")
-          .select("progress_seconds, duration_seconds")
-          .eq("user_id", user.id)
-          .eq("movie_id", movie.id)
-          .maybeSingle(),
+        supabase.from("watch_history").select("progress_seconds, duration_seconds").eq("user_id", user.id).eq("movie_id", movie.id).maybeSingle(),
       ]);
       initialInList = Boolean(listRes.data);
       const p = Number(histRes.data?.progress_seconds ?? 0);
@@ -65,11 +85,11 @@ export default async function MoviePage({ params }: { params: Promise<{ slug: st
       sources={sources}
       subtitles={subtitles}
       suggestions={suggestions}
+      cast={cast}
       userId={user?.id ?? null}
       initialInList={initialInList}
       initialProgress={initialProgress}
       features={{
-        showDownloads: site.features.showDownloads,
         showComments: site.features.showComments,
         playerScrubPreview: site.features.playerScrubPreview,
         playerScreenLock: site.features.playerScreenLock,

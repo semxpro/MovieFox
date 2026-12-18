@@ -216,6 +216,7 @@ function SourceCard({
   canRemove,
   onChange,
   onRemove,
+  onVideoDuration,
 }: {
   row: SourceRow;
   index: number;
@@ -225,6 +226,7 @@ function SourceCard({
   canRemove: boolean;
   onChange: (patch: Partial<SourceRow>) => void;
   onRemove: () => void;
+  onVideoDuration?: (minutes: number) => void;
 }) {
   const [mode, setMode] = useState<"file" | "link">(row.storage === "filebase" ? "file" : "link");
   const job = useRowJob(row.key);
@@ -247,6 +249,21 @@ function SourceCard({
 
   function pickFile(file: File | null | undefined) {
     if (!file) return;
+    if (onVideoDuration && /^video\//i.test(file.type)) {
+      try {
+        const probeUrl = URL.createObjectURL(file);
+        const probe = document.createElement("video");
+        probe.preload = "metadata";
+        probe.onloadedmetadata = () => {
+          if (Number.isFinite(probe.duration) && probe.duration > 0) onVideoDuration(Math.max(1, Math.round(probe.duration / 60)));
+          URL.revokeObjectURL(probeUrl);
+        };
+        probe.onerror = () => URL.revokeObjectURL(probeUrl);
+        probe.src = probeUrl;
+      } catch {
+        // duration probe is best-effort
+      }
+    }
     const uploadTarget: UploadTarget = target === "movie" && row.language && row.language !== "Original" ? "dub" : target;
     enqueueUpload({
       file,
@@ -381,6 +398,7 @@ export function SourcesEditor({
   target,
   titleHint,
   addLabel = "Add track",
+  onVideoDuration,
 }: {
   sources: SourceRow[];
   onChange: (next: SourceRow[]) => void;
@@ -388,6 +406,7 @@ export function SourcesEditor({
   target: UploadTarget;
   titleHint: string;
   addLabel?: string;
+  onVideoDuration?: (minutes: number) => void;
 }) {
   function update(key: string, patch: Partial<SourceRow>) {
     onChange(
@@ -440,6 +459,7 @@ export function SourcesEditor({
           canRemove={sources.length > 1}
           onChange={(patch) => update(s.key, patch)}
           onRemove={() => onChange(sources.filter((x) => x.key !== s.key))}
+          onVideoDuration={onVideoDuration}
         />
       ))}
       <button type="button" onClick={add} className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.05] px-4 text-xs font-bold text-white/80 hover:bg-white/10">

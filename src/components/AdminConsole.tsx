@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  Activity,
   ArrowLeft,
   Bell,
   Database,
@@ -24,12 +25,12 @@ import StoragePanel from "@/components/admin/StoragePanel";
 import IntegrationsPanel from "@/components/admin/IntegrationsPanel";
 import SitePanel from "@/components/admin/SitePanel";
 import AnnouncementsPanel from "@/components/admin/AnnouncementsPanel";
-import UploadTray from "@/components/admin/UploadTray";
+import HealthPanel from "@/components/admin/HealthPanel";
 import { ConfirmDialog, Toast, useToast } from "@/components/admin/ui";
 import { emptyForm, type FormState } from "@/components/admin/shared";
 import type { Movie, MovieSource, SubtitleTrack } from "@/lib/types";
 
-type Tab = "movies" | "series" | "files" | "announcements" | "site" | "storage" | "integrations";
+type Tab = "movies" | "series" | "files" | "announcements" | "site" | "storage" | "integrations" | "health";
 
 const TABS: { id: Tab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: "movies", label: "Movies", icon: Film },
@@ -39,6 +40,7 @@ const TABS: { id: Tab; label: string; icon: React.ComponentType<{ className?: st
   { id: "site", label: "Branding & theme", icon: Palette },
   { id: "storage", label: "Storage", icon: Database },
   { id: "integrations", label: "Integrations", icon: Plug },
+  { id: "health", label: "Health & TMDB", icon: Activity },
 ];
 
 export default function AdminConsole({ email }: { email: string }) {
@@ -121,6 +123,8 @@ export default function AdminConsole({ email }: { email: string }) {
       languages: (m.languages ?? []).join(", "),
       country: m.country ?? "",
       trailer_url: m.trailer_url ?? "",
+      director: m.director ?? "",
+      tmdb_id: m.tmdb_id ? String(m.tmdb_id) : "",
       type: m.type,
       featured: m.featured,
       trending: m.trending,
@@ -413,11 +417,11 @@ export default function AdminConsole({ email }: { email: string }) {
             {tab === "site" && <SitePanel />}
             {tab === "storage" && <StoragePanel />}
             {tab === "integrations" && <IntegrationsPanel />}
+            {tab === "health" && <HealthPanel />}
           </div>
         </div>
       </div>
 
-      <UploadTray />
 
       <ConfirmDialog
         open={Boolean(toDelete)}

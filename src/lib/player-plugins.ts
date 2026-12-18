@@ -28,6 +28,22 @@ export type PlayerPluginContext = {
   setZoom: (zoom: number) => void;
   sleepAt: number | null;
   setSleepMinutes: (minutes: number | null) => void;
+  volume: number;
+  setVolume: (v: number) => void;
+  brightness: number;
+  setBrightness: (b: number) => void;
+  nightMode: boolean;
+  setNightMode: (v: boolean) => void;
+  normalize: boolean;
+  setNormalize: (v: boolean) => void;
+  subSize: number;
+  setSubSize: (n: number) => void;
+  subBg: number;
+  setSubBg: (n: number) => void;
+  subOffset: number;
+  setSubOffset: (n: number) => void;
+  secondSubId: string | null;
+  setSecondSubId: (id: string | null) => void;
   sources: PlayerSourceItem[];
   sourceId: string;
   selectSource: (id: string) => void;
@@ -39,12 +55,6 @@ export type PlayerPluginContext = {
   pause: () => void;
 };
 
-/**
- * A player plugin adds a tool to the player.
- * - slot "settings": shown as a section inside the settings sheet.
- * - slot "toolbar": shown as a button in the bottom control row.
- * Register new plugins with registerPlayerPlugin().
- */
 export type PlayerPlugin = {
   id: string;
   label: string;

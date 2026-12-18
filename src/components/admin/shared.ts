@@ -37,6 +37,8 @@ export type FormState = {
   languages: string;
   country: string;
   trailer_url: string;
+  director: string;
+  tmdb_id: string;
   type: "movie" | "short";
   featured: boolean;
   trending: boolean;
@@ -122,6 +124,8 @@ export function emptyForm(): FormState {
     languages: "English",
     country: "",
     trailer_url: "",
+    director: "",
+    tmdb_id: "",
     type: "movie",
     featured: false,
     trending: true,

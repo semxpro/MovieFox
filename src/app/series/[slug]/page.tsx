@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getSeriesBySlug, getSeriesTree } from "@/lib/data";
+import { getSeriesBySlug, getSeriesTree, getTitleCast, tokenizeSources, tokenizeSubtitles } from "@/lib/data";
+import { getSessionUser } from "@/lib/supabase/server";
 import { getSiteConfig } from "@/lib/site-config";
 import SeriesWatch from "@/components/SeriesWatch";
 
@@ -18,15 +19,18 @@ export default async function SeriesPage({ params }: { params: Promise<{ slug: s
   const series = await getSeriesBySlug(slug);
   if (!series || !series.published) notFound();
 
-  const [tree, site] = await Promise.all([getSeriesTree(series.id), getSiteConfig()]);
+  const [tree, site, user, cast] = await Promise.all([getSeriesTree(series.id), getSiteConfig(), getSessionUser(), getTitleCast("series", series.id)]);
+  const sources = tokenizeSources(tree.sources, { userId: user?.id ?? null });
+  const subtitles = tokenizeSubtitles(tree.subtitles, user?.id ?? null);
 
   return (
     <SeriesWatch
       series={series}
       seasons={tree.seasons}
       episodes={tree.episodes}
-      sources={tree.sources}
-      subtitles={tree.subtitles}
+      sources={sources}
+      subtitles={subtitles}
+      cast={cast}
       features={{
         playerScrubPreview: site.features.playerScrubPreview,
         playerScreenLock: site.features.playerScreenLock,

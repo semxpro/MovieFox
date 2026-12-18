@@ -61,6 +61,8 @@ export default async function MePage() {
         displayName,
         points: Number(profile?.reward_points ?? 0),
         isAdmin: isAdminEmail(user.email) || Boolean(profile?.is_admin),
+        avatarUrl: profile?.avatar_url || "",
+        avatarLogo: profile?.avatar_logo || "fox",
       }}
       history={history}
       listCount={listRes.count ?? 0}

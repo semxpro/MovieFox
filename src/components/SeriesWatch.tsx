@@ -3,9 +3,11 @@
 import { useMemo, useState } from "react";
 import { Play, Star } from "lucide-react";
 import VideoPlayer from "@/components/VideoPlayer";
-import type { Episode, MovieSource, Season, Series, SubtitleTrack } from "@/lib/types";
+import Link from "next/link";
+import type { CastRef, Episode, MovieSource, Season, Series, SubtitleTrack } from "@/lib/types";
 
 type Props = {
+  cast?: CastRef[];
   series: Series;
   seasons: Season[];
   episodes: Episode[];
@@ -14,7 +16,7 @@ type Props = {
   features: { playerScrubPreview: boolean; playerScreenLock: boolean; playerAutoNext: boolean };
 };
 
-export default function SeriesWatch({ series, seasons, episodes, sources, subtitles, features }: Props) {
+export default function SeriesWatch({ series, seasons, episodes, sources, subtitles, features, cast = [] }: Props) {
   const sortedSeasons = useMemo(() => [...seasons].sort((a, b) => a.season_number - b.season_number), [seasons]);
   const [seasonId, setSeasonId] = useState(sortedSeasons[0]?.id ?? "");
   const seasonEpisodes = useMemo(
@@ -81,6 +83,23 @@ export default function SeriesWatch({ series, seasons, episodes, sources, subtit
 
       <section className="mt-5">
         <h1 className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">{series.title}</h1>
+        {cast.length > 0 && (
+          <div className="no-scrollbar -mx-4 mt-3 flex gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+            {cast.map((c) => (
+              <Link key={`${c.id}-${c.job ?? "actor"}`} href={`/cast/${c.id}`} className="group w-[84px] shrink-0 text-center">
+                <span className="mx-auto block h-[84px] w-[84px] overflow-hidden rounded-2xl border border-white/10 bg-ink-800">
+                  {c.profile_path ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={c.profile_path} alt={c.name} loading="lazy" className="h-full w-full object-cover" />
+                  ) : (
+                    <span className="grid h-full w-full place-items-center font-display text-xl font-bold text-white/40">{c.name.slice(0, 1)}</span>
+                  )}
+                </span>
+                <span className="mt-1 line-clamp-2 block text-[11px] font-semibold text-white/80 group-hover:text-fox-300">{c.name}</span>
+              </Link>
+            ))}
+          </div>
+        )}
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-semibold text-white/55">
           {series.rating ? (
             <span className="inline-flex items-center gap-1 text-amber-300">

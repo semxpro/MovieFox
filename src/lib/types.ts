@@ -21,6 +21,10 @@ export type Movie = {
   trending: boolean;
   published: boolean;
   download_enabled: boolean;
+  tmdb_id?: number | null;
+  director?: string | null;
+  intro_start_seconds?: number | null;
+  intro_end_seconds?: number | null;
   created_at: string;
   updated_at?: string;
 };
@@ -72,6 +76,8 @@ export type Series = {
   featured: boolean;
   trending: boolean;
   published: boolean;
+  tmdb_id?: number | null;
+  director?: string | null;
   created_at: string;
 };
 
@@ -92,6 +98,8 @@ export type Episode = {
   thumbnail_url: string | null;
   duration_minutes: number | null;
   air_date: string | null;
+  intro_start_seconds?: number | null;
+  intro_end_seconds?: number | null;
 };
 
 export type Announcement = {
@@ -140,15 +148,28 @@ export type Profile = {
   display_name: string | null;
   email: string | null;
   avatar_url: string | null;
+  avatar_logo?: string | null;
   is_admin: boolean;
   reward_points: number;
 };
+
+export type CastRef = {
+  id: string;
+  name: string;
+  profile_path: string | null;
+  character_name?: string | null;
+  job?: string | null;
+};
+
+export type StreamSource = MovieSource & { stream_url?: string };
 
 export type CommentItem = {
   id: string;
   movie_id: string;
   user_id: string;
   content: string;
+  spoiler?: boolean;
+  likes?: number;
   created_at: string;
   profiles?: { username: string; display_name: string | null; avatar_url: string | null } | null;
 };

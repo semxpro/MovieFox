@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-guard";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { cleanSources, cleanSubtitles } from "@/lib/admin-payload";
+import { saveTitleCast } from "@/lib/tmdb";
 
 function slugify(text: string) {
   return (
@@ -61,7 +62,9 @@ export async function POST(request: Request) {
       featured: Boolean(movie.featured),
       trending: Boolean(movie.trending),
       published: movie.published !== false,
-      download_enabled: movie.download_enabled !== false,
+      download_enabled: false,
+      ...(movie.tmdb_id ? { tmdb_id: Number(movie.tmdb_id) } : {}),
+      director: movie.director?.toString().trim() || null,
     };
 
     const { data: created, error } = await admin.from("movies").insert(payload).select().single();
@@ -76,6 +79,14 @@ export async function POST(request: Request) {
     if (subtitles.length) {
       const { error: subErr } = await admin.from("subtitles").insert(subtitles.map((s) => ({ ...s, movie_id: created.id })));
       if (subErr) console.error("subtitle insert error", subErr.message);
+    }
+    try {
+      await saveTitleCast(admin, "movie", created.id, Array.isArray(body.cast) ? body.cast : [], movie.director ?? null);
+    } catch (castErr) {
+      console.error("cast save error", castErr);
+    }
+    if (body.jobId) {
+      await admin.from("upload_jobs").update({ status: "saved", title: created.title, analysis: body.analysis ?? null }).eq("id", String(body.jobId));
     }
 
     return NextResponse.json({ movie: created });
@@ -115,7 +126,9 @@ export async function PUT(request: Request) {
       featured: Boolean(movie.featured),
       trending: Boolean(movie.trending),
       published: movie.published !== false,
-      download_enabled: movie.download_enabled !== false,
+      download_enabled: false,
+      ...(movie.tmdb_id ? { tmdb_id: Number(movie.tmdb_id) } : {}),
+      director: movie.director?.toString().trim() || null,
     };
 
     const { data: updated, error } = await admin.from("movies").update(payload).eq("id", id).select().single();
@@ -132,6 +145,14 @@ export async function PUT(request: Request) {
     if (subtitles.length) {
       const { error: subErr } = await admin.from("subtitles").insert(subtitles.map((s) => ({ ...s, movie_id: id })));
       if (subErr) console.error("subtitle insert error", subErr.message);
+    }
+    try {
+      await saveTitleCast(admin, "movie", String(id), Array.isArray(body.cast) ? body.cast : [], movie.director ?? null);
+    } catch (castErr) {
+      console.error("cast save error", castErr);
+    }
+    if (body.jobId) {
+      await admin.from("upload_jobs").update({ status: "saved", title, analysis: body.analysis ?? null }).eq("id", String(body.jobId));
     }
 
     return NextResponse.json({ movie: updated });

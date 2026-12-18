@@ -427,6 +427,8 @@ async function runJob(id: string) {
         name: current.name,
         size: current.size,
         contentType: current.mime,
+        target: current.target,
+        targetLabel: current.targetLabel,
       });
       current = { ...current, key: created.key, uploadId: created.uploadId, partSize: created.partSize || current.partSize };
       patchJob(id, { key: created.key, uploadId: created.uploadId, partSize: created.partSize || current.partSize });

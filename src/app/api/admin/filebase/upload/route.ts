@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-guard";
+import { createAdminSupabase } from "@/lib/supabase/admin";
 import {
   abortMultipartUpload,
   completeMultipartUpload,
@@ -39,10 +40,36 @@ export async function POST(request: Request) {
       const folder = sanitizeFolder(String(body.folder || "uploads"));
       const name = safeFileName(String(body.name || "file"));
       const size = Number(body.size || 0);
-      const contentType = String(body.contentType || "application/octet-stream");
-      const key = sanitizeKey(`${folder}/${Date.now().toString(36)}-${name}`);
+      const target = String(body.target || "file");
+      const rawType = String(body.contentType || "application/octet-stream");
+      const isVideoTarget = ["movie", "dub", "episode"].includes(target);
+      const isVideo = isVideoTarget || rawType.toLowerCase().startsWith("video/") || /\.(mp4|mkv|m4v|mov|webm|avi)$/i.test(name);
+      // Strict rule: every video file in the bucket is stored and served as video/mp4.
+      const contentType = isVideo ? "video/mp4" : rawType;
+      let finalName = name;
+      if (isVideo && !/\.mp4$/i.test(finalName)) finalName = `${finalName.replace(/\.[a-z0-9]{2,5}$/i, "")}.mp4`;
+      const key = sanitizeKey(`${folder}/${Date.now().toString(36)}-${finalName}`);
       const uploadId = await createMultipartUpload(cfg, key, contentType);
-      return NextResponse.json({ ok: true, key, uploadId, partSize: partSizeFor(size), bucket: cfg.bucket });
+      let jobId: string | null = null;
+      try {
+        const admin = createAdminSupabase();
+        const { data: job } = await admin
+          .from("upload_jobs")
+          .insert({
+            admin_id: auth.user.id,
+            media_type: body.mediaType === "series" ? "series" : "movie",
+            upload_kind: target,
+            file_key: key,
+            title: body.title ? String(body.title).slice(0, 160) : null,
+            status: "uploading",
+          })
+          .select("id")
+          .single();
+        jobId = job?.id ?? null;
+      } catch {
+        // job tracking is best-effort
+      }
+      return NextResponse.json({ ok: true, key, uploadId, jobId, contentType, partSize: partSizeFor(size), bucket: cfg.bucket });
     }
 
     if (action === "part") {
@@ -73,6 +100,14 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "Invalid complete request." }, { status: 400 });
       }
       const done = await completeMultipartUpload(cfg, key, uploadId, parts);
+      if (body.jobId) {
+        try {
+          const admin = createAdminSupabase();
+          await admin.from("upload_jobs").update({ status: "analyzing", file_key: key }).eq("id", String(body.jobId));
+        } catch {
+          // ignore
+        }
+      }
       return NextResponse.json({
         ok: true,
         key,

@@ -4,6 +4,7 @@ import "./globals.css";
 import SiteHeader, { SiteFooter } from "@/components/SiteHeader";
 import BottomNav from "@/components/BottomNav";
 import SiteAnnouncements from "@/components/SiteAnnouncements";
+import UploadTray from "@/components/admin/UploadTray";
 import { getActiveAnnouncements, getSiteConfig, resolveAccent } from "@/lib/site-config";
 
 const manrope = Manrope({
@@ -31,6 +32,8 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     description: `${site.siteName} is a streaming home for feature films, series, shorts and licensed classics.`,
     applicationName: site.siteName,
+    manifest: "/manifest.webmanifest",
+    appleWebApp: { capable: true, title: site.siteName, statusBarStyle: "black-translucent" },
     icons: site.faviconUrl ? { icon: site.faviconUrl } : undefined,
     openGraph: {
       title: titleDefault,
@@ -71,6 +74,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <main className="flex-1">{children}</main>
           <SiteFooter text={site.footerText} />
           <BottomNav features={site.features} />
+          {/* Persistent upload manager: keeps running while the admin browses the public site */}
+          <UploadTray />
         </div>
       </body>
     </html>
