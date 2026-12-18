@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { CloudUpload, Loader2, Search } from "lucide-react";
-import { inputCls, type FormState } from "@/components/admin/shared";
+import { inputCls, labelCls, type FormState } from "@/components/admin/shared";
 
 type ArchiveResult = {
   title: string;
@@ -64,12 +64,35 @@ export default function ArchiveTools({
     setIaLoading(false);
   }
 
+  function cleanIdentifier(value: string) {
+    return value
+      .toLowerCase()
+      .replace(/[^a-z0-9._-]/g, "-")
+      .replace(/-+/g, "-")
+      .slice(0, 100);
+  }
+
+  function describeIaError(status: number, body: string, id: string) {
+    const code = body.match(/<Code>([^<]+)<\/Code>/)?.[1] ?? "";
+    const message = body.match(/<Message>([^<]+)<\/Message>/)?.[1] ?? "";
+    const details = [code, message].filter(Boolean).join(": ");
+
+    if (status === 401 || status === 403 || /InvalidAccessKeyId|SignatureDoesNotMatch|AccessDenied/i.test(code)) {
+      return "Internet Archive rejected your S3 keys. Open the Storage tab, paste current keys from archive.org/account/s3.php, and try again.";
+    }
+    if (status === 400) {
+      return `Internet Archive refused the request (status 400${details ? ` — ${details}` : ""}). Most likely the identifier “${id}” is invalid or already used by another archive.org account. Use a new, unique identifier (lowercase letters, numbers, dashes) and try again.`;
+    }
+    return `Internet Archive refused the upload (status ${status}${details ? ` — ${details}` : ""}).`;
+  }
+
   function uploadToArchive() {
     setUpError("");
     setUpMessage("");
-    if (!upIdentifier.trim()) return setUpError("Enter an item identifier (letters, numbers, . _ -).");
-    if (!/^[A-Za-z0-9._-]{1,120}$/.test(upIdentifier.trim()))
-      return setUpError("Identifier can only use letters, numbers, dots, dashes and underscores.");
+    const id = cleanIdentifier(upIdentifier);
+    if (!id) return setUpError("Enter an item identifier (lowercase letters, numbers, dots, dashes, underscores).");
+    if (!/^[a-z0-9][a-z0-9._-]{1,99}$/.test(id))
+      return setUpError("Identifier must start with a letter or number and use only lowercase letters, numbers, dots, dashes and underscores.");
     if (!upFile) return setUpError("Choose a video file to upload.");
     setUpProgress(0);
     fetch("/api/admin/storage/credentials")
@@ -80,35 +103,38 @@ export default function ArchiveTools({
           setUpProgress(null);
           return;
         }
-        const id = upIdentifier.trim();
         const file = upFile;
-        const target = `https://s3.us.archive.org/${encodeURIComponent(id)}/${encodeURIComponent(file.name)}`;
+        const safeName = file.name.replace(/[^A-Za-z0-9._-]/g, "_");
+        const target = `https://s3.us.archive.org/${encodeURIComponent(id)}/${encodeURIComponent(safeName)}`;
         const xhr = new XMLHttpRequest();
-        xhr.open("PUT", target);
+        xhr.open("PUT", target, true);
         xhr.setRequestHeader("Authorization", `LOW ${data.accessKey}:${data.secretKey}`);
-        xhr.setRequestHeader("x-archive-auto-make-bucket", "1");
+        xhr.setRequestHeader("x-amz-auto-make-bucket", "1");
+        xhr.setRequestHeader("x-archive-meta01-collection", data.collection || "opensource_movies");
         xhr.setRequestHeader("x-archive-meta-mediatype", "movies");
-        xhr.setRequestHeader("x-archive-meta-title", upTitle.trim() || form.title || file.name);
-        xhr.setRequestHeader("x-archive-meta-collection", data.collection || "opensource_movies");
-        xhr.setRequestHeader("x-archive-meta-description", form.description || "Uploaded with MovieFox");
-        xhr.setRequestHeader("x-archive-keep-old-version", "1");
+        xhr.setRequestHeader("x-archive-meta-title", (upTitle.trim() || form.title || file.name).replace(/[\r\n]/g, " "));
+        xhr.setRequestHeader("x-archive-meta-language", "eng");
+        xhr.setRequestHeader(
+          "x-archive-meta-description",
+          (form.description || "Uploaded with MovieFox").replace(/[\r\n]/g, " ").slice(0, 500)
+        );
         xhr.upload.onprogress = (ev) => {
           if (ev.lengthComputable) setUpProgress(Math.round((ev.loaded / ev.total) * 100));
         };
         xhr.onload = () => {
           setUpProgress(null);
           if (xhr.status >= 200 && xhr.status < 300) {
-            const url = `https://archive.org/download/${id}/${encodeURIComponent(file.name)}`;
+            const url = `https://archive.org/download/${id}/${encodeURIComponent(safeName)}`;
             setUpMessage(`Uploaded. Direct link: ${url}`);
-            onAddVideo({ name: file.name, url });
+            onAddVideo({ name: safeName, url });
           } else {
-            setUpError(`Internet Archive refused the upload (status ${xhr.status}). Check the keys and identifier.`);
+            setUpError(describeIaError(xhr.status, xhr.responseText || "", id));
           }
         };
         xhr.onerror = () => {
           setUpProgress(null);
           setUpError(
-            "The browser upload was blocked (network or CORS). The keys work on the server side. Use “Import from Internet Archive” after uploading with an S3 tool, or paste a direct video URL."
+            "The upload connection failed. Check your internet connection and try again."
           );
         };
         xhr.send(file);
@@ -188,15 +214,14 @@ export default function ArchiveTools({
         <div className="rounded-2xl border border-white/[0.07] bg-black/20 p-4">
           <p className="text-sm font-bold text-white/85">Upload a new file to Internet Archive</p>
           <p className="mt-1 text-xs leading-relaxed text-white/45">
-            Creates a new item in your archive.org account and adds it as a source. Keep files under 1 GB for the most
-            reliable browser upload.
+            Creates a new item in your archive.org account and adds it as a source. The identifier must be unique on archive.org and use lowercase letters, numbers, dots, dashes and underscores. Keep files under 1 GB for the most reliable browser upload.
           </p>
           <div className="mt-3 space-y-2.5">
             <input
               value={upIdentifier}
-              onChange={(e) => setUpIdentifier(e.target.value)}
+              onChange={(e) => setUpIdentifier(cleanIdentifier(e.target.value))}
               className={inputCls}
-              placeholder="Item identifier (e.g. moviefox-my-film)"
+              placeholder="Item identifier (e.g. moviefox-my-film-2026)"
             />
             <input value={upTitle} onChange={(e) => setUpTitle(e.target.value)} className={inputCls} placeholder="Item title (optional)" />
             <input
