@@ -9,18 +9,37 @@ import MovieCard from "@/components/MovieCard";
 import Comments from "@/components/Comments";
 import { createClientSupabase } from "@/lib/supabase/client";
 import { formatRuntime } from "@/lib/format";
-import type { Movie, MovieSource } from "@/lib/types";
+import type { Movie, MovieSource, SubtitleTrack } from "@/lib/types";
+
+type WatchFeatures = {
+  showDownloads: boolean;
+  showComments: boolean;
+  playerScrubPreview: boolean;
+  playerScreenLock: boolean;
+  playerAutoNext: boolean;
+};
 
 type Props = {
   movie: Movie;
   sources: MovieSource[];
+  subtitles: SubtitleTrack[];
   suggestions: Movie[];
   userId: string | null;
   initialInList: boolean;
   initialProgress: number;
+  features: WatchFeatures;
 };
 
-export default function WatchExperience({ movie, sources, suggestions, userId, initialInList, initialProgress }: Props) {
+export default function WatchExperience({
+  movie,
+  sources,
+  subtitles,
+  suggestions,
+  userId,
+  initialInList,
+  initialProgress,
+  features,
+}: Props) {
   const router = useRouter();
   const defaultSource = sources.find((s) => s.is_default)?.id ?? sources[0]?.id ?? "";
   const [sourceId, setSourceId] = useState(defaultSource);
@@ -90,6 +109,8 @@ export default function WatchExperience({ movie, sources, suggestions, userId, i
     }
   }
 
+  const dubLanguages = Array.from(new Set(sources.map((s) => s.language || "Original")));
+
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-36 pt-4 sm:px-6">
       <VideoPlayer
@@ -98,8 +119,15 @@ export default function WatchExperience({ movie, sources, suggestions, userId, i
         sources={sources}
         sourceId={sourceId}
         onSelectSource={setSourceId}
+        subtitles={subtitles}
         onProgress={handleProgress}
         autoPlay
+        startAt={resumeRef.current}
+        features={{
+          scrubPreview: features.playerScrubPreview,
+          screenLock: features.playerScreenLock,
+          autoNext: features.playerAutoNext,
+        }}
       />
 
       {/* Info */}
@@ -129,6 +157,9 @@ export default function WatchExperience({ movie, sources, suggestions, userId, i
           ))}
           {movie.runtime_minutes ? <span>{formatRuntime(movie.runtime_minutes)}</span> : null}
           <span className="rounded-md bg-white/10 px-2 py-0.5 text-[10px] uppercase tracking-wide">{movie.type === "short" ? "Short" : "HD"}</span>
+          {dubLanguages.length > 1 ? (
+            <span className="rounded-md bg-fox-500/15 px-2 py-0.5 text-[10px] text-fox-300">{dubLanguages.length} audio tracks</span>
+          ) : null}
         </div>
 
         {infoOpen && (
@@ -143,9 +174,7 @@ export default function WatchExperience({ movie, sources, suggestions, userId, i
             onClick={toggleList}
             disabled={listBusy}
             className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-4 text-[13px] font-semibold transition ${
-              inList
-                ? "border-fox-500/50 bg-fox-500/15 text-fox-300"
-                : "border-white/10 bg-white/[0.06] text-white/85 hover:bg-white/[0.12]"
+              inList ? "border-fox-500/50 bg-fox-500/15 text-fox-300" : "border-white/10 bg-white/[0.06] text-white/85 hover:bg-white/[0.12]"
             }`}
           >
             {inList ? <ListCheck className="h-4 w-4" /> : <ListPlus className="h-4 w-4" />}
@@ -158,7 +187,7 @@ export default function WatchExperience({ movie, sources, suggestions, userId, i
             {copied ? <Check className="h-4 w-4 text-fox-400" /> : <Share2 className="h-4 w-4" />}
             {copied ? "Link copied" : "Share"}
           </button>
-          {movie.download_enabled && activeSource && (
+          {features.showDownloads && movie.download_enabled && activeSource && (
             <a
               href={activeSource.url}
               target="_blank"
@@ -171,17 +200,21 @@ export default function WatchExperience({ movie, sources, suggestions, userId, i
         </div>
       </section>
 
-      {/* Resources */}
+      {/* Tracks */}
       {sources.length > 0 && (
         <section className="mt-6">
           <div className="flex items-center gap-2">
-            <h2 className="font-display text-base font-bold">Resources</h2>
-            <span className="text-xs text-white/40">Uploaded by MovieFox · {sources.length} source{sources.length > 1 ? "s" : ""}</span>
+            <h2 className="font-display text-base font-bold">Audio &amp; quality</h2>
+            <span className="text-xs text-white/40">
+              {sources.length} track{sources.length > 1 ? "s" : ""}
+              {subtitles.length ? ` · ${subtitles.length} subtitle${subtitles.length > 1 ? "s" : ""}` : ""}
+            </span>
           </div>
           <div className="mt-3 flex flex-wrap gap-2">
             {sources.map((s) => (
               <button
                 key={s.id}
+                type="button"
                 onClick={() => setSourceId(s.id)}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-xs font-bold transition ${
                   s.id === activeSource?.id
@@ -189,9 +222,8 @@ export default function WatchExperience({ movie, sources, suggestions, userId, i
                     : "border-white/10 bg-white/[0.05] text-white/70 hover:bg-white/[0.1]"
                 }`}
               >
-                {s.label}
-                <span className="font-medium text-white/40">· {s.language}</span>
-                {s.subtitle_url ? <span className="rounded bg-white/10 px-1 text-[9px]">CC</span> : null}
+                {s.language || "Original"}
+                <span className="font-medium text-white/40">· {[s.label, s.quality].filter(Boolean).join(" / ")}</span>
               </button>
             ))}
           </div>
@@ -216,8 +248,7 @@ export default function WatchExperience({ movie, sources, suggestions, userId, i
         </section>
       )}
 
-      {/* Comments */}
-      <Comments movieId={movie.id} userId={userId} />
+      {features.showComments && <Comments movieId={movie.id} userId={userId} />}
     </div>
   );
 }

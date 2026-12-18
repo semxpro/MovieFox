@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-@theme inline {
+@theme {
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-outfit), ui-sans-serif, system-ui, sans-serif;
 
@@ -29,6 +29,65 @@ body {
     #06070b;
   color: #f2f5f9;
   min-height: 100%;
+}
+
+/* Admin-selectable background presets */
+html[data-bg="ember"],
+html[data-bg="ember"] body {
+  background:
+    radial-gradient(1100px 600px at 85% -10%, rgba(251, 113, 133, 0.16), transparent 60%),
+    radial-gradient(900px 520px at -10% 25%, rgba(251, 146, 60, 0.12), transparent 55%),
+    #0a0607;
+}
+html[data-bg="ocean"],
+html[data-bg="ocean"] body {
+  background:
+    radial-gradient(1100px 600px at 80% -10%, rgba(56, 189, 248, 0.16), transparent 60%),
+    radial-gradient(900px 520px at -10% 25%, rgba(37, 99, 235, 0.14), transparent 55%),
+    #05070d;
+}
+html[data-bg="grape"],
+html[data-bg="grape"] body {
+  background:
+    radial-gradient(1100px 600px at 80% -10%, rgba(167, 139, 250, 0.18), transparent 60%),
+    radial-gradient(900px 520px at -10% 25%, rgba(236, 72, 153, 0.1), transparent 55%),
+    #08060f;
+}
+html[data-bg="midnight"],
+html[data-bg="midnight"] body {
+  background: #030406;
+}
+
+/* Small previews shown in Admin -> Branding & theme */
+.site-bg-preview {
+  background-size: cover;
+}
+.site-bg-preview.bg-aurora {
+  background:
+    radial-gradient(90px 60px at 80% 0%, rgba(0, 224, 122, 0.5), transparent 70%),
+    radial-gradient(80px 60px at 10% 60%, rgba(56, 130, 255, 0.45), transparent 70%),
+    #06070b;
+}
+.site-bg-preview.bg-ember {
+  background:
+    radial-gradient(90px 60px at 80% 0%, rgba(251, 113, 133, 0.6), transparent 70%),
+    radial-gradient(80px 60px at 10% 60%, rgba(251, 146, 60, 0.5), transparent 70%),
+    #0a0607;
+}
+.site-bg-preview.bg-ocean {
+  background:
+    radial-gradient(90px 60px at 80% 0%, rgba(56, 189, 248, 0.6), transparent 70%),
+    radial-gradient(80px 60px at 10% 60%, rgba(37, 99, 235, 0.5), transparent 70%),
+    #05070d;
+}
+.site-bg-preview.bg-grape {
+  background:
+    radial-gradient(90px 60px at 80% 0%, rgba(167, 139, 250, 0.65), transparent 70%),
+    radial-gradient(80px 60px at 10% 60%, rgba(236, 72, 153, 0.45), transparent 70%),
+    #08060f;
+}
+.site-bg-preview.bg-midnight {
+  background: #030406;
 }
 
 body {
@@ -165,6 +224,7 @@ select {
   animation: shimmer 1.4s infinite;
 }
 
+/* Custom video controls */
 video::-webkit-media-controls {
   display: none !important;
 }

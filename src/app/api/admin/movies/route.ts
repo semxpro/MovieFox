@@ -1,42 +1,17 @@
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-guard";
 import { createAdminSupabase } from "@/lib/supabase/admin";
-
-type SourceInput = {
-  label?: string;
-  quality?: string | null;
-  language?: string;
-  url?: string;
-  subtitle_url?: string | null;
-  subtitle_label?: string | null;
-  is_default?: boolean;
-  sort?: number;
-};
+import { cleanSources, cleanSubtitles } from "@/lib/admin-payload";
 
 function slugify(text: string) {
-  return text
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[^\p{L}\p{N}]+/gu, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 70) || "movie";
-}
-
-function cleanSources(raw: unknown): Required<SourceInput>[] {
-  if (!Array.isArray(raw)) return [];
-  return raw
-    .filter((s): s is SourceInput => Boolean(s && typeof s === "object"))
-    .map((s, i) => ({
-      label: (s.label || "HD").toString().trim().slice(0, 40),
-      quality: s.quality ? s.quality.toString().trim().slice(0, 20) : null,
-      language: (s.language || "Original").toString().trim().slice(0, 40),
-      url: (s.url || "").toString().trim(),
-      subtitle_url: s.subtitle_url ? s.subtitle_url.toString().trim() : null,
-      subtitle_label: s.subtitle_label ? s.subtitle_label.toString().trim().slice(0, 60) : null,
-      is_default: Boolean(s.is_default),
-      sort: typeof s.sort === "number" ? s.sort : i + 1,
-    }))
-    .filter((s) => /^https?:\/\//i.test(s.url));
+  return (
+    text
+      .toLowerCase()
+      .normalize("NFKD")
+      .replace(/[^\p{L}\p{N}]+/gu, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 70) || "movie"
+  );
 }
 
 export async function GET() {
@@ -44,13 +19,14 @@ export async function GET() {
   if (!auth.ok) return NextResponse.json({ error: "No access" }, { status: 401 });
 
   const admin = createAdminSupabase();
-  const [{ data: movies, error }, { data: sources }] = await Promise.all([
+  const [{ data: movies, error }, { data: sources }, { data: subtitles }] = await Promise.all([
     admin.from("movies").select("*").order("created_at", { ascending: false }),
-    admin.from("movie_sources").select("*").order("sort", { ascending: true }),
+    admin.from("movie_sources").select("*").not("movie_id", "is", null).order("sort", { ascending: true }),
+    admin.from("subtitles").select("*").not("movie_id", "is", null).order("sort", { ascending: true }),
   ]);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 
-  return NextResponse.json({ movies: movies ?? [], sources: sources ?? [] });
+  return NextResponse.json({ movies: movies ?? [], sources: sources ?? [], subtitles: subtitles ?? [] });
 }
 
 export async function POST(request: Request) {
@@ -66,9 +42,7 @@ export async function POST(request: Request) {
     const admin = createAdminSupabase();
     let slug = slugify((movie.slug || title).toString());
     const { data: existing } = await admin.from("movies").select("id, slug").eq("slug", slug).maybeSingle();
-    if (existing) {
-      slug = `${slug}-${Math.random().toString(36).slice(2, 6)}`;
-    }
+    if (existing) slug = `${slug}-${Math.random().toString(36).slice(2, 6)}`;
 
     const payload = {
       slug,
@@ -95,9 +69,13 @@ export async function POST(request: Request) {
 
     const sources = cleanSources(body.sources);
     if (sources.length) {
-      const rows = sources.map((s) => ({ ...s, movie_id: created.id }));
-      const { error: srcErr } = await admin.from("movie_sources").insert(rows);
+      const { error: srcErr } = await admin.from("movie_sources").insert(sources.map((s) => ({ ...s, movie_id: created.id })));
       if (srcErr) console.error("source insert error", srcErr.message);
+    }
+    const subtitles = cleanSubtitles(body.subtitles);
+    if (subtitles.length) {
+      const { error: subErr } = await admin.from("subtitles").insert(subtitles.map((s) => ({ ...s, movie_id: created.id })));
+      if (subErr) console.error("subtitle insert error", subErr.message);
     }
 
     return NextResponse.json({ movie: created });
@@ -146,9 +124,14 @@ export async function PUT(request: Request) {
     await admin.from("movie_sources").delete().eq("movie_id", id);
     const sources = cleanSources(body.sources);
     if (sources.length) {
-      const rows = sources.map((s) => ({ ...s, movie_id: id }));
-      const { error: srcErr } = await admin.from("movie_sources").insert(rows);
+      const { error: srcErr } = await admin.from("movie_sources").insert(sources.map((s) => ({ ...s, movie_id: id })));
       if (srcErr) console.error("source insert error", srcErr.message);
+    }
+    await admin.from("subtitles").delete().eq("movie_id", id);
+    const subtitles = cleanSubtitles(body.subtitles);
+    if (subtitles.length) {
+      const { error: subErr } = await admin.from("subtitles").insert(subtitles.map((s) => ({ ...s, movie_id: id })));
+      if (subErr) console.error("subtitle insert error", subErr.message);
     }
 
     return NextResponse.json({ movie: updated });

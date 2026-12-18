@@ -1,5 +1,7 @@
 export type MovieType = "movie" | "short";
 
+export type MediaStorage = "filebase" | "link";
+
 export type Movie = {
   id: string;
   slug: string;
@@ -25,15 +27,111 @@ export type Movie = {
 
 export type MovieSource = {
   id: string;
-  movie_id: string;
+  movie_id: string | null;
+  episode_id?: string | null;
   label: string;
   quality: string | null;
   language: string;
   url: string;
+  storage?: MediaStorage | null;
+  file_key?: string | null;
+  cid?: string | null;
+  mime_type?: string | null;
+  size_bytes?: number | null;
   subtitle_url: string | null;
   subtitle_label: string | null;
   is_default: boolean;
   sort: number;
+};
+
+export type SubtitleTrack = {
+  id: string;
+  movie_id: string | null;
+  episode_id?: string | null;
+  label: string;
+  language: string;
+  url: string;
+  file_key?: string | null;
+  cid?: string | null;
+  is_default: boolean;
+  sort: number;
+};
+
+export type Series = {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  poster_url: string | null;
+  backdrop_url: string | null;
+  year: number | null;
+  rating: number | null;
+  genres: string[];
+  languages: string[];
+  country: string | null;
+  featured: boolean;
+  trending: boolean;
+  published: boolean;
+  created_at: string;
+};
+
+export type Season = {
+  id: string;
+  series_id: string;
+  season_number: number;
+  title: string | null;
+};
+
+export type Episode = {
+  id: string;
+  season_id: string;
+  series_id: string;
+  episode_number: number;
+  title: string;
+  description: string | null;
+  thumbnail_url: string | null;
+  duration_minutes: number | null;
+  air_date: string | null;
+};
+
+export type Announcement = {
+  id: string;
+  title: string;
+  body: string;
+  kind: "banner" | "modal";
+  cta_label: string | null;
+  cta_url: string | null;
+  active: boolean;
+  starts_at: string | null;
+  ends_at: string | null;
+  created_at?: string;
+};
+
+export type FeatureFlags = {
+  showHero: boolean;
+  showPromoBanners: boolean;
+  showBrowse: boolean;
+  showShorts: boolean;
+  showSeries: boolean;
+  showDownloads: boolean;
+  showComments: boolean;
+  showAnnouncements: boolean;
+  playerScrubPreview: boolean;
+  playerScreenLock: boolean;
+  playerAutoNext: boolean;
+};
+
+export type BackgroundPreset = "aurora" | "ember" | "ocean" | "grape" | "midnight";
+
+export type SiteConfig = {
+  siteName: string;
+  tagline: string;
+  logoUrl: string;
+  faviconUrl: string;
+  footerText: string;
+  accent: string;
+  background: BackgroundPreset;
+  features: FeatureFlags;
 };
 
 export type Profile = {

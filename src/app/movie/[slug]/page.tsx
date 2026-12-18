@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getMovieBySlug, getMovieSources, getSuggestions } from "@/lib/data";
+import { getMovieBySlug, getMovieSources, getMovieSubtitles, getSuggestions } from "@/lib/data";
 import { createServerSupabase, getSessionUser } from "@/lib/supabase/server";
+import { getSiteConfig } from "@/lib/site-config";
 import WatchExperience from "@/components/WatchExperience";
 
 export const dynamic = "force-dynamic";
@@ -26,10 +27,12 @@ export default async function MoviePage({ params }: { params: Promise<{ slug: st
   const movie = await getMovieBySlug(slug);
   if (!movie) notFound();
 
-  const [sources, suggestions, user] = await Promise.all([
+  const [sources, subtitles, suggestions, user, site] = await Promise.all([
     getMovieSources(movie.id),
+    getMovieSubtitles(movie.id),
     getSuggestions(movie, 8),
     getSessionUser(),
+    getSiteConfig(),
   ]);
 
   let initialInList = false;
@@ -50,7 +53,6 @@ export default async function MoviePage({ params }: { params: Promise<{ slug: st
       initialInList = Boolean(listRes.data);
       const p = Number(histRes.data?.progress_seconds ?? 0);
       const d = Number(histRes.data?.duration_seconds ?? 0);
-      // Resume only when the viewer stopped in the middle of the film.
       if (p > 15 && (!d || p < d - 20)) initialProgress = p;
     } catch {
       // ignore
@@ -61,10 +63,18 @@ export default async function MoviePage({ params }: { params: Promise<{ slug: st
     <WatchExperience
       movie={movie}
       sources={sources}
+      subtitles={subtitles}
       suggestions={suggestions}
       userId={user?.id ?? null}
       initialInList={initialInList}
       initialProgress={initialProgress}
+      features={{
+        showDownloads: site.features.showDownloads,
+        showComments: site.features.showComments,
+        playerScrubPreview: site.features.playerScrubPreview,
+        playerScreenLock: site.features.playerScreenLock,
+        playerAutoNext: site.features.playerAutoNext,
+      }}
     />
   );
 }

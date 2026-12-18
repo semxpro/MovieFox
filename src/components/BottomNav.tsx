@@ -2,21 +2,25 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Compass, Download, Home, Play, User } from "lucide-react";
+import { Compass, Download, Home, Play, Tv, User } from "lucide-react";
+import type { FeatureFlags } from "@/lib/types";
 
 const HIDDEN = ["/login", "/signup", "/forgot-password", "/reset-password", "/admin"];
 
-const items = [
-  { href: "/", label: "Home", icon: Home },
-  { href: "/browse", label: "Browse", icon: Compass },
-  { href: "/shorts", label: "Shorts", icon: Play, center: true },
-  { href: "/downloads", label: "Downloads", icon: Download },
-  { href: "/me", label: "Me", icon: User },
-];
+type NavFeatures = Pick<FeatureFlags, "showBrowse" | "showShorts" | "showDownloads" | "showSeries">;
 
-export default function BottomNav() {
+export default function BottomNav({ features }: { features?: NavFeatures }) {
   const pathname = usePathname();
   if (HIDDEN.some((p) => pathname === p || pathname.startsWith(p + "/"))) return null;
+
+  const items = [
+    { href: "/", label: "Home", icon: Home },
+    ...(features?.showBrowse !== false ? [{ href: "/browse", label: "Browse", icon: Compass }] : []),
+    ...(features?.showSeries !== false ? [{ href: "/series", label: "Series", icon: Tv }] : []),
+    ...(features?.showShorts !== false ? [{ href: "/shorts", label: "Shorts", icon: Play, center: true }] : []),
+    ...(features?.showDownloads !== false ? [{ href: "/downloads", label: "Downloads", icon: Download }] : []),
+    { href: "/me", label: "Me", icon: User },
+  ];
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] pt-2">
@@ -25,7 +29,7 @@ export default function BottomNav() {
           const Icon = item.icon;
           const active = item.href === "/" ? pathname === "/" : pathname === item.href || pathname.startsWith(item.href + "/");
 
-          if (item.center) {
+          if ("center" in item && item.center) {
             return (
               <Link key={item.href} href={item.href} className="group relative -mt-7 flex flex-1 flex-col items-center gap-1">
                 <span className="grid h-12 w-12 place-items-center rounded-full border-[3px] border-ink-850 bg-gradient-to-br from-rose-500 via-orange-500 to-amber-400 shadow-[0_8px_24px_-6px_rgba(251,113,133,0.8)] transition group-hover:scale-105">
