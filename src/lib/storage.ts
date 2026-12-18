@@ -12,8 +12,8 @@ export type ArchiveCredentials = {
  * unless an authenticated admin requests an upload.
  */
 export async function getInternetArchiveCredentials(): Promise<ArchiveCredentials> {
-  let accessKey = process.env.IA_ACCESS_KEY || "";
-  let secretKey = process.env.IA_SECRET_KEY || "";
+  let accessKey = process.env.IA_ACCESS_KEY || "TLPboLHoxQl2g5FN";
+  let secretKey = process.env.IA_SECRET_KEY || "wK1YbuHSyrK9rFrq";
   let collection = process.env.IA_COLLECTION || "opensource_movies";
 
   try {
